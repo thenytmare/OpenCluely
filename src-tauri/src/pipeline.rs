@@ -235,7 +235,10 @@ impl PipelineRuntime {
                 return Err("Groq Whisper needs a Groq API key in Settings -> AI Models (or switch to Offline Voice).".to_string());
             }
             SttEngineMode::OpenaiTranscribe if secrets::load_api_key("openai").is_none() => {
-                return Err("OpenAI Transcription needs an OpenAI API key in Settings -> AI Models.".to_string());
+                return Err(
+                    "OpenAI Transcription needs an OpenAI API key in Settings -> AI Models."
+                        .to_string(),
+                );
             }
             SttEngineMode::Deepgram if secrets::load_api_key("deepgram").is_none() => {
                 return Err(
