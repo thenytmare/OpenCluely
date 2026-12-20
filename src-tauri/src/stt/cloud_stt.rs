@@ -82,15 +82,13 @@ pub async fn transcribe_cloud(
                 .file_name("turn.wav")
                 .mime_str("audio/wav")
                 .map_err(|e| e.to_string())?;
+            let selected_model = if model.is_empty() {
+                "whisper-large-v3-turbo"
+            } else {
+                model
+            };
             let mut form = multipart::Form::new()
-                .text(
-                    "model",
-                    if model.is_empty() {
-                        "whisper-large-v3-turbo"
-                    } else {
-                        model
-                    },
-                .to_string())
+                .text("model", selected_model.to_string())
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
@@ -113,15 +111,13 @@ pub async fn transcribe_cloud(
                 .file_name("turn.wav")
                 .mime_str("audio/wav")
                 .map_err(|e| e.to_string())?;
+            let selected_model = if model.is_empty() {
+                "gpt-4o-mini-transcribe"
+            } else {
+                model
+            };
             let mut form = multipart::Form::new()
-                .text(
-                    "model",
-                    if model.is_empty() {
-                        "gpt-4o-mini-transcribe"
-                    } else {
-                        model
-                    },
-                .to_string())
+                .text("model", selected_model.to_string())
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
