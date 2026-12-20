@@ -134,6 +134,7 @@ impl Default for AppSettings {
             whisper_language: "en".to_string(),
             vad_silence_ms: 1800,
             live_captions: true,
+            auto_answer: false,
             ocr_prefer_text_fast_path: true,
             live_watch_enabled: false,
             live_watch_interval_ms: 2500,

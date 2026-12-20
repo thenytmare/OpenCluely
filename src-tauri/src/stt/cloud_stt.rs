@@ -90,7 +90,7 @@ pub async fn transcribe_cloud(
                     } else {
                         model
                     },
-                )
+                .to_string())
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
@@ -121,7 +121,7 @@ pub async fn transcribe_cloud(
                     } else {
                         model
                     },
-                )
+                .to_string())
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
