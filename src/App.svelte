@@ -98,6 +98,9 @@
   let dropFeedbackTimer: ReturnType<typeof setTimeout> | null = null;
   let bootLoaded = $state(false);
   let voiceRuntimeError = $state<string | null>(null);
+  let autoAnswerTimer: ReturnType<typeof setTimeout> | null = null;
+  let lastAutoAnsweredTranscript = '';
+  let autoAnswerInFlight = false;
   let lastVoiceConfigSig = '';
 
   const voiceReadiness = $derived(checkVoiceReadiness(settings, apiKeysConfigured, whisperModels));
@@ -269,6 +272,22 @@
     }
   }
 
+  function scheduleAutoAnswer(line: TranscriptLine) {
+    const prompt = line.text.trim();
+    if (!settings.autoAnswer || !line.isFinal || prompt.length < 8 || autoAnswerInFlight) return;
+    if (prompt === lastAutoAnsweredTranscript) return;
+    if (autoAnswerTimer) clearTimeout(autoAnswerTimer);
+    autoAnswerTimer = setTimeout(() => {
+      autoAnswerTimer = null;
+      if (autoAnswerInFlight || prompt === lastAutoAnsweredTranscript) return;
+      lastAutoAnsweredTranscript = prompt;
+      autoAnswerInFlight = true;
+      void handleAskAiPrompt(prompt, 'voice').finally(() => {
+        autoAnswerInFlight = false;
+      });
+    }, 700);
+  }
+
   async function refreshLogs() {
     try {
       appLogs = await hud.getAppLogs();
@@ -413,6 +432,7 @@
       }),
       hud.onTranscriptLine((line) => {
         liveTranscript = line;
+        scheduleAutoAnswer(line);
       }),
       hud.onShortcutSnap(() => {
         if (surface === 'pill') {

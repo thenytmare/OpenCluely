@@ -88,6 +88,9 @@ pub struct AppSettings {
     /// transcribed once, when it ends, which costs the speech engine (and GPU) far less.
     #[serde(default = "default_true")]
     pub live_captions: bool,
+    /// Automatically submit completed voice transcripts to the active AI route.
+    #[serde(default)]
+    pub auto_answer: bool,
     pub ocr_prefer_text_fast_path: bool,
     pub live_watch_enabled: bool,
     pub live_watch_interval_ms: u32,

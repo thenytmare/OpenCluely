@@ -44,6 +44,7 @@ export const defaultSettings: AppSettings = {
   whisperLanguage: 'en',
   vadSilenceMs: 1800,
   liveCaptions: true,
+  autoAnswer: false,
   ocrPreferTextFastPath: true,
   liveWatchEnabled: false,
   liveWatchIntervalMs: 2500,

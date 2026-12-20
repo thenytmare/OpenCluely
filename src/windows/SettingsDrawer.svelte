@@ -715,6 +715,33 @@
             {/if}
           </div>
 
+          <div class="flex items-center justify-between gap-4">
+            <div>
+              <div class="flex items-center gap-1.5 font-medium">
+                <span>Auto-answer Voice Transcripts</span>
+                <button type="button" onclick={() => toggleInfo('autoAnswer')} class="text-slate-400 hover:text-emerald-300 cursor-pointer" title="What does this do?">
+                  <Info class="w-3.5 h-3.5" />
+                </button>
+              </div>
+              <div class="text-[11px] text-slate-400">Automatically send each completed transcript to the active AI model</div>
+            </div>
+            <input
+              type="checkbox"
+              checked={draft.autoAnswer}
+              onchange={(e) => {
+                const next = clonePlain(draft);
+                next.autoAnswer = e.currentTarget.checked;
+                commit(next);
+              }}
+              class="accent-emerald-400 cursor-pointer"
+            />
+          </div>
+          {#if openInfoKey === 'autoAnswer'}
+            <p class="text-[10px] text-emerald-200/90 bg-emerald-500/10 rounded-lg px-2.5 py-1.5">
+              When enabled, final voice transcripts at least 8 characters long are submitted automatically after a short pause. Interim captions do not trigger answers.
+            </p>
+          {/if}
+
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-4">
               <div>
