@@ -65,6 +65,7 @@ struct AzureSttResponse {
 pub async fn transcribe_cloud(
     client: &reqwest::Client,
     engine: SttEngineMode,
+    model: &str,
     api_key: &str,
     azure_region: Option<&str>,
     language: &str,
@@ -82,7 +83,7 @@ pub async fn transcribe_cloud(
                 .mime_str("audio/wav")
                 .map_err(|e| e.to_string())?;
             let mut form = multipart::Form::new()
-                .text("model", "whisper-large-v3-turbo")
+                .text("model", if model.is_empty() { "whisper-large-v3-turbo" } else { model })
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
@@ -106,7 +107,7 @@ pub async fn transcribe_cloud(
                 .mime_str("audio/wav")
                 .map_err(|e| e.to_string())?;
             let mut form = multipart::Form::new()
-                .text("model", "gpt-4o-mini-transcribe")
+                .text("model", if model.is_empty() { "gpt-4o-mini-transcribe" } else { model })
                 .part("file", file_part);
             if !language.is_empty() && language != "auto" {
                 form = form.text("language", language.to_string());
@@ -131,7 +132,7 @@ pub async fn transcribe_cloud(
                 language
             };
             let url = format!(
-                "https://api.deepgram.com/v1/listen?model=nova-3&smart_format=true&language={lang_param}"
+                "https://api.deepgram.com/v1/listen?model={model}&smart_format=true&language={lang_param}"
             );
             let res = client
                 .post(url)

@@ -126,6 +126,32 @@
   let resetBanner = $state<string | null>(null);
   let draft = $state<AppSettings>(untrack(() => clonePlain(settings)));
 
+  function transcriptionModelOptions(engine: AppSettings['sttEngine']) {
+    if (engine === 'openai_transcribe') return [
+      { id: 'gpt-4o-mini-transcribe', label: 'GPT-4o Mini Transcribe' },
+      { id: 'gpt-4o-transcribe', label: 'GPT-4o Transcribe' },
+    ];
+    if (engine === 'groq_whisper') return [
+      { id: 'whisper-large-v3-turbo', label: 'Whisper Large v3 Turbo' },
+      { id: 'whisper-large-v3', label: 'Whisper Large v3' },
+    ];
+    if (engine === 'deepgram') return [
+      { id: 'nova-3', label: 'Nova-3' },
+      { id: 'nova-2', label: 'Nova-2' },
+    ];
+    return [];
+  }
+
+  function defaultTranscriptionModel(engine: AppSettings['sttEngine']): string {
+    return engine === 'openai_transcribe'
+      ? 'gpt-4o-mini-transcribe'
+      : engine === 'groq_whisper'
+        ? 'whisper-large-v3-turbo'
+        : engine === 'deepgram'
+          ? 'nova-3'
+          : draft.sttModel;
+  }
+
   function handleResetDefaults() {
     onResetDefaults?.();
     resetBanner = 'All settings restored to factory defaults (API keys kept safe).';
@@ -641,6 +667,7 @@
                 onSelect={(id) => {
                   const next = clonePlain(draft);
                   next.sttEngine = id as AppSettings['sttEngine'];
+                  next.sttModel = defaultTranscriptionModel(next.sttEngine);
                   commit(next);
                 }}
               />
@@ -651,6 +678,28 @@
               </p>
             {/if}
           </div>
+
+          {#if ['openai_transcribe', 'groq_whisper', 'deepgram'].includes(draft.sttEngine)}
+            <div class="space-y-1.5">
+              <div class="flex items-center justify-between gap-4">
+                <div>
+                  <div class="font-medium">Transcription Model</div>
+                  <div class="text-[11px] text-slate-400">Choose the model used by the selected cloud vendor</div>
+                </div>
+                <DropdownMenu
+                  compact={false}
+                  align="right"
+                  value={draft.sttModel}
+                  options={transcriptionModelOptions(draft.sttEngine)}
+                  onSelect={(id) => {
+                    const next = clonePlain(draft);
+                    next.sttModel = id;
+                    commit(next);
+                  }}
+                />
+              </div>
+            </div>
+          {/if}
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">

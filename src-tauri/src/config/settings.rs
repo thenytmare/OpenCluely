@@ -78,6 +78,8 @@ pub struct AppSettings {
     pub active_skill: String,
     pub audio_source_mode: AudioSourceMode,
     pub stt_engine: SttEngineMode,
+    #[serde(default = "default_stt_model")]
+    pub stt_model: String,
     pub whisper_model: WhisperModelId,
     /// Live API model for the Gemini Live voice engine.
     #[serde(default = "default_gemini_live_model")]
@@ -126,6 +128,7 @@ impl Default for AppSettings {
             active_skill: "dsa".to_string(),
             audio_source_mode: AudioSourceMode::Dual,
             stt_engine: SttEngineMode::LocalWhisper,
+            stt_model: default_stt_model(),
             whisper_model: WhisperModelId::SmallQ5,
             gemini_live_model: default_gemini_live_model(),
             whisper_language: "en".to_string(),
@@ -187,6 +190,10 @@ impl Default for AppSettings {
             onboarding_completed: false,
         }
     }
+}
+
+fn default_stt_model() -> String {
+    "gpt-4o-mini-transcribe".to_string()
 }
 
 /// Groq model for new Groq routes. Groq names it as the replacement for the retired model.

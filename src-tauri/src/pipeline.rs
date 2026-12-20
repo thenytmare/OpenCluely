@@ -793,6 +793,7 @@ async fn transcribe_turn(
             cloud_stt::transcribe_cloud(
                 http,
                 SttEngineMode::GroqWhisper,
+                &settings.stt_model,
                 &key,
                 None,
                 &settings.whisper_language,
@@ -806,6 +807,7 @@ async fn transcribe_turn(
             cloud_stt::transcribe_cloud(
                 http,
                 SttEngineMode::OpenaiTranscribe,
+                &settings.stt_model,
                 &key,
                 None,
                 &settings.whisper_language,
@@ -819,6 +821,7 @@ async fn transcribe_turn(
             cloud_stt::transcribe_cloud(
                 http,
                 SttEngineMode::Deepgram,
+                &settings.stt_model,
                 &key,
                 None,
                 &settings.whisper_language,
@@ -833,6 +836,7 @@ async fn transcribe_turn(
             cloud_stt::transcribe_cloud(
                 http,
                 SttEngineMode::AzureRest,
+                &settings.stt_model,
                 &key,
                 region.as_deref(),
                 &settings.whisper_language,

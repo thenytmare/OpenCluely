@@ -39,6 +39,7 @@ export const defaultSettings: AppSettings = {
   activeSkill: 'dsa',
   audioSourceMode: 'dual',
   sttEngine: 'local_whisper',
+  sttModel: 'gpt-4o-mini-transcribe',
   whisperModel: 'small.q5_0',
   geminiLiveModel: 'gemini-3.5-transcribe-live',
   whisperLanguage: 'en',
