@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // A fake Tauri bridge: records every command and keeps every event listener of the window.
 const tauri = vi.hoisted(() => ({
+  windowLabel: 'pill',
   handlers: new Map<string, (event: { payload: unknown }) => void>(),
   calls: [] as Array<{ cmd: string; args?: Record<string, unknown> }>,
   respond: (_cmd: string, _args?: Record<string, unknown>): unknown => undefined,
@@ -25,7 +26,7 @@ vi.mock('@tauri-apps/api/event', () => ({
   },
 }));
 vi.mock('@tauri-apps/api/window', () => ({
-  getCurrentWindow: () => ({ label: 'pill' }),
+  getCurrentWindow: () => ({ label: tauri.windowLabel }),
 }));
 vi.mock('@tauri-apps/api/webview', () => ({
   getCurrentWebview: () => ({ onDragDropEvent: async () => () => {} }),
@@ -62,6 +63,7 @@ describe('pill voice listener', () => {
   let backendSettings: AppSettings;
 
   beforeEach(async () => {
+    tauri.windowLabel = 'pill';
     tauri.handlers.clear();
     tauri.calls.length = 0;
     backendSettings = { ...structuredClone(defaultSettings), onboardingCompleted: true };
@@ -115,6 +117,33 @@ describe('pill voice listener', () => {
     mic!.click();
     await settle();
   }
+
+  it('submits only from the answer window and cancels a pending submission on opt-out', async () => {
+    backendSettings.autoAnswer = true;
+    const transcript = { id: 'turn-1', speaker: 'you', text: 'What is a linked list?', isFinal: true, timestamp: 1 };
+    emit('hud:settings-updated', backendSettings);
+    emit('hud:listening-changed', true);
+    emit('hud:transcript-line', transcript);
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    expect(count('ask_ai_prompt')).toBe(0);
+
+    await unmount(app);
+    await settle();
+    tauri.windowLabel = 'answer';
+    app = mount(App, { target });
+    await settle();
+    emit('hud:listening-changed', true);
+    emit('hud:transcript-line', transcript);
+    emit('hud:transcript-line', transcript);
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    expect(count('ask_ai_prompt')).toBe(1);
+
+    emit('hud:transcript-line', { ...transcript, id: 'turn-2', text: 'What about arrays?' });
+    backendSettings.autoAnswer = false;
+    emit('hud:settings-updated', backendSettings);
+    await new Promise((resolve) => setTimeout(resolve, 750));
+    expect(count('ask_ai_prompt')).toBe(1);
+  });
 
   it('stays LIVE after an audio error while the backend still records', async () => {
     await clickMic();

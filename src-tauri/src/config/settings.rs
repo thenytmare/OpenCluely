@@ -112,6 +112,7 @@ impl AppSettings {
     /// True when a running voice listener must restart: it reads these settings once at start.
     pub fn listener_settings_differ(&self, other: &AppSettings) -> bool {
         self.stt_engine != other.stt_engine
+            || self.stt_model != other.stt_model
             || self.whisper_model != other.whisper_model
             || self.gemini_live_model != other.gemini_live_model
             || self.whisper_language != other.whisper_language
@@ -204,6 +205,17 @@ const RETIRED_GROQ_MODEL: &str = "llama-3.3-70b-versatile";
 
 /// Ensures missing default provider presets are present and never boots locked in click-through mode.
 pub fn normalize_loaded_settings(mut settings: AppSettings) -> AppSettings {
+    let models: &[&str] = match settings.stt_engine {
+        SttEngineMode::OpenaiTranscribe => &["gpt-4o-mini-transcribe", "gpt-4o-transcribe"],
+        SttEngineMode::GroqWhisper => &["whisper-large-v3-turbo", "whisper-large-v3"],
+        SttEngineMode::Deepgram => &["nova-3", "nova-2"],
+        _ => &[],
+    };
+    if let Some(default) = models.first()
+        && !models.contains(&settings.stt_model.as_str())
+    {
+        settings.stt_model = (*default).to_owned();
+    }
     for route in &mut settings.routes {
         if route.provider == LlmProviderId::Groq && route.model.trim() == RETIRED_GROQ_MODEL {
             route.model = DEFAULT_GROQ_MODEL.to_string();
@@ -312,9 +324,27 @@ mod tests {
     use super::*;
 
     #[test]
+    fn older_cloud_settings_keep_the_engine_default_model() {
+        for (engine, model) in [
+            ("groq_whisper", "whisper-large-v3-turbo"),
+            ("deepgram", "nova-3"),
+        ] {
+            let raw = saved_settings_json(|json| {
+                json["sttEngine"] = engine.into();
+                json.as_object_mut().unwrap().remove("sttModel");
+            });
+            assert_eq!(
+                normalize_loaded_settings(parse_saved_settings(&raw)).stt_model,
+                model
+            );
+        }
+    }
+
+    #[test]
     fn listener_restarts_only_for_voice_settings() {
         let base = AppSettings::default();
-        let voice_changes: [fn(&mut AppSettings); 7] = [
+        let voice_changes: [fn(&mut AppSettings); 8] = [
+            |s| s.stt_model = "gpt-4o-transcribe".to_string(),
             |s| s.stt_engine = SttEngineMode::GroqWhisper,
             |s| s.whisper_model = WhisperModelId::BaseEnQ5,
             |s| s.gemini_live_model = "gemini-transcribe-live-1".to_string(),

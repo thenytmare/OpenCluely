@@ -101,6 +101,12 @@
   let autoAnswerTimer: ReturnType<typeof setTimeout> | null = null;
   let lastAutoAnsweredTranscript = '';
   let autoAnswerInFlight = false;
+  let configurationOpen = false;
+
+  function cancelPendingAutoAnswer() {
+    if (autoAnswerTimer !== null) clearTimeout(autoAnswerTimer);
+    autoAnswerTimer = null;
+  }
   let lastVoiceConfigSig = '';
 
   const voiceReadiness = $derived(checkVoiceReadiness(settings, apiKeysConfigured, whisperModels));
@@ -264,6 +270,8 @@
   }
 
   async function handleAskAiPrompt(prompt: string, source: 'chat' | 'voice') {
+    cancelPendingAutoAnswer();
+    if (source === 'voice') lastAutoAnsweredTranscript = prompt.trim();
     try {
       await hud.askAiPrompt(prompt, source);
     } catch (err) {
@@ -273,19 +281,27 @@
   }
 
   function scheduleAutoAnswer(line: TranscriptLine) {
+    // Transcript events are broadcast to every window. The answer deck owns submission.
+    if (surface !== 'answer') return;
+    cancelPendingAutoAnswer();
     const prompt = line.text.trim();
-    if (!settings.autoAnswer || !line.isFinal || prompt.length < 8 || autoAnswerInFlight) return;
+    if (!line.isFinal || prompt.length < 8 || !canAutoAnswer()) return;
     if (prompt === lastAutoAnsweredTranscript) return;
-    if (autoAnswerTimer) clearTimeout(autoAnswerTimer);
     autoAnswerTimer = setTimeout(() => {
       autoAnswerTimer = null;
-      if (autoAnswerInFlight || prompt === lastAutoAnsweredTranscript) return;
+      if (!canAutoAnswer() || prompt === lastAutoAnsweredTranscript) return;
       lastAutoAnsweredTranscript = prompt;
       autoAnswerInFlight = true;
       void handleAskAiPrompt(prompt, 'voice').finally(() => {
         autoAnswerInFlight = false;
       });
     }, 700);
+  }
+
+  function canAutoAnswer() {
+    return listening && bootLoaded && settings.autoAnswer && settings.onboardingCompleted &&
+      !configurationOpen && aiReadiness.ready && !autoAnswerInFlight &&
+      !entries.some((entry) => entry.streaming);
   }
 
   async function refreshLogs() {
@@ -363,6 +379,7 @@
 
     const unlistenPromise = Promise.all([
       hud.onSettingsUpdated((next) => {
+        if (!next.autoAnswer) cancelPendingAutoAnswer();
         settings = next;
         void refreshLiveReadiness();
       }),
@@ -373,6 +390,10 @@
         apiKeysConfigured = keys;
       }),
       hud.onListeningChanged((nextListening) => {
+        if (!nextListening) {
+          cancelPendingAutoAnswer();
+          lastAutoAnsweredTranscript = '';
+        }
         listening = nextListening;
       }),
       hud.onAudioError((msg) => {
@@ -388,6 +409,8 @@
         showDropFeedback(msg);
       }),
       hud.onVisibilityChanged((snap) => {
+        configurationOpen = snap.settingsOpen || snap.onboardingOpen;
+        if (configurationOpen) cancelPendingAutoAnswer();
         answerOpen = snap.answerOpen;
         if (snap.hudVisible || snap.answerOpen || snap.settingsOpen) {
           void refreshLiveReadiness();
@@ -445,6 +468,8 @@
         }
       }),
       hud.onPanicWipe(() => {
+        cancelPendingAutoAnswer();
+        lastAutoAnsweredTranscript = '';
         liveTranscript = null;
         listening = false;
         answerOpen = false;
@@ -500,6 +525,7 @@
       await unlistenPromise.catch(() => []);
       try {
         const boot = await hud.bootstrap();
+        configurationOpen = boot.visibility.settingsOpen || boot.visibility.onboardingOpen;
         settings = boot.settings;
         stealth = boot.stealth;
         answerOpen = boot.visibility.answerOpen;
@@ -531,6 +557,7 @@
 
     return () => {
       window.removeEventListener('focus', onWindowFocus);
+      cancelPendingAutoAnswer();
       document.removeEventListener('visibilitychange', onDocumentVisibility);
       window.removeEventListener('error', onWindowError);
       window.removeEventListener('unhandledrejection', onUnhandledRejection);
