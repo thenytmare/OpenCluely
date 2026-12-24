@@ -126,6 +126,22 @@
   let resetBanner = $state<string | null>(null);
   let draft = $state<AppSettings>(untrack(() => clonePlain(settings)));
 
+  const TRANSCRIPTION_LANGUAGES = [
+    { id: 'auto', label: 'Auto-detect' },
+    { id: 'en', label: 'English' },
+    { id: 'sw', label: 'Swahili' },
+    { id: 'fr', label: 'French' },
+    { id: 'es', label: 'Spanish' },
+    { id: 'de', label: 'German' },
+    { id: 'it', label: 'Italian' },
+    { id: 'pt', label: 'Portuguese' },
+    { id: 'hi', label: 'Hindi' },
+    { id: 'ar', label: 'Arabic' },
+    { id: 'zh', label: 'Chinese' },
+    { id: 'ja', label: 'Japanese' },
+    { id: 'ko', label: 'Korean' },
+  ];
+
   function transcriptionModelOptions(engine: AppSettings['sttEngine']) {
     if (engine === 'openai_transcribe') return [
       { id: 'gpt-4o-mini-transcribe', label: 'GPT-4o Mini Transcribe' },
@@ -700,6 +716,36 @@
               </div>
             </div>
           {/if}
+
+          <div class="space-y-1.5">
+            <div class="flex items-center justify-between gap-4">
+              <div>
+                <div class="flex items-center gap-1.5 font-medium">
+                  <span>Transcription Language</span>
+                  <button type="button" onclick={() => toggleInfo('transcriptionLanguage')} class="text-slate-400 hover:text-emerald-300 cursor-pointer" title="What does this do?">
+                    <Info class="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <div class="text-[11px] text-slate-400">Keep speech recognition focused on one language</div>
+              </div>
+              <DropdownMenu
+                compact={false}
+                align="right"
+                value={draft.whisperLanguage}
+                options={TRANSCRIPTION_LANGUAGES}
+                onSelect={(id) => {
+                  const next = clonePlain(draft);
+                  next.whisperLanguage = id;
+                  commit(next);
+                }}
+              />
+            </div>
+            {#if openInfoKey === 'transcriptionLanguage'}
+              <p class="text-[10px] text-emerald-200/90 bg-emerald-500/10 rounded-lg px-2.5 py-1.5">
+                The selected language is sent to the active transcription provider. Choose Auto-detect only when the recording may contain different languages.
+              </p>
+            {/if}
+          </div>
 
           <div class="space-y-1.5">
             <div class="flex items-center justify-between">

@@ -169,10 +169,20 @@ pub async fn transcribe_cloud(
             let region = azure_region
                 .filter(|r| !r.trim().is_empty())
                 .ok_or_else(|| "Azure region is required for Azure Speech REST".to_string())?;
-            let lang = if language.is_empty() || language == "auto" || language == "en" {
-                "en-US"
-            } else {
-                language
+            let lang = match language.trim().to_ascii_lowercase().as_str() {
+                "" | "auto" | "en" => "en-US",
+                "sw" => "sw-KE",
+                "fr" => "fr-FR",
+                "es" => "es-ES",
+                "de" => "de-DE",
+                "it" => "it-IT",
+                "pt" => "pt-BR",
+                "hi" => "hi-IN",
+                "ar" => "ar-SA",
+                "zh" => "zh-CN",
+                "ja" => "ja-JP",
+                "ko" => "ko-KR",
+                other => other,
             };
             let url = format!(
                 "https://{region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language={lang}"
