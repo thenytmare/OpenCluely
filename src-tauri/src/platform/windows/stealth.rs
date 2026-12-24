@@ -380,6 +380,20 @@ fn ensure_subclass_installed(hwnd: HWND) {
     }
 }
 
+/// Reasserts capture exclusion after WebView2 has been shown and its compositor surface exists.
+/// Applying the affinity both before and after the first show prevents the initial WebView frame
+/// from being captured by screen-sharing paths that replace the window surface during creation.
+fn reassert_capture_exclusion(hwnd: HWND, exclude_from_capture: bool) {
+    unsafe {
+        let affinity = if exclude_from_capture {
+            WDA_EXCLUDEFROMCAPTURE
+        } else {
+            WDA_NONE
+        };
+        let _ = SetWindowDisplayAffinity(hwnd, affinity);
+    }
+}
+
 pub fn show_window_no_activate(
     window: &WebviewWindow,
     topmost: bool,
@@ -393,12 +407,7 @@ pub fn show_window_no_activate(
         let _ = win.set_always_on_top(topmost);
         let _ = win.set_ignore_cursor_events(cfg.click_through);
         unsafe {
-            let affinity = if cfg.exclude_from_capture {
-                WDA_EXCLUDEFROMCAPTURE
-            } else {
-                WDA_NONE
-            };
-            let _ = SetWindowDisplayAffinity(hwnd, affinity);
+            reassert_capture_exclusion(hwnd, cfg.exclude_from_capture);
             let current_ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             let next_ex = compute_ex_style_bits(current_ex, &cfg, allow_focus);
             if next_ex != current_ex {
@@ -411,6 +420,7 @@ pub fn show_window_no_activate(
         let _ = win.as_ref().show();
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOWNOACTIVATE);
+            reassert_capture_exclusion(hwnd, cfg.exclude_from_capture);
             let z_insert = if topmost { Some(HWND_TOPMOST) } else { None };
             let flags = if topmost {
                 SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE | SWP_NOOWNERZORDER | SWP_FRAMECHANGED
@@ -483,12 +493,7 @@ pub fn show_window_focused_synced(
         let _ = win.set_ignore_cursor_events(false);
         unsafe {
             // Apply display affinity & clear WS_EX_NOACTIVATE *before* showing so no initial frame leaks.
-            let affinity = if cfg.exclude_from_capture {
-                WDA_EXCLUDEFROMCAPTURE
-            } else {
-                WDA_NONE
-            };
-            let _ = SetWindowDisplayAffinity(hwnd, affinity);
+            reassert_capture_exclusion(hwnd, cfg.exclude_from_capture);
             let current_ex = GetWindowLongPtrW(hwnd, GWL_EXSTYLE);
             let mut local_cfg = cfg.clone();
             local_cfg.click_through = false;
@@ -501,6 +506,7 @@ pub fn show_window_focused_synced(
         let _ = win.show();
         unsafe {
             let _ = ShowWindow(hwnd, SW_SHOW);
+            reassert_capture_exclusion(hwnd, cfg.exclude_from_capture);
             let _ = SetWindowPos(
                 hwnd,
                 Some(HWND_TOPMOST),
@@ -593,12 +599,15 @@ impl WindowsStealth {
             AFFINITY_LOCK.store(cfg.exclude_from_capture, Ordering::Release);
             ensure_subclass_installed(hwnd);
 
-            let affinity = if cfg.exclude_from_capture {
-                WDA_EXCLUDEFROMCAPTURE
-            } else {
-                WDA_NONE
+            reassert_capture_exclusion(hwnd, cfg.exclude_from_capture);
+            let affinity_ok = unsafe {
+                let affinity = if cfg.exclude_from_capture {
+                    WDA_EXCLUDEFROMCAPTURE
+                } else {
+                    WDA_NONE
+                };
+                SetWindowDisplayAffinity(hwnd, affinity).is_ok()
             };
-            let affinity_ok = unsafe { SetWindowDisplayAffinity(hwnd, affinity).is_ok() };
 
             let current_ex = unsafe { GetWindowLongPtrW(hwnd, GWL_EXSTYLE) };
             let is_visible = unsafe { IsWindowVisible(hwnd).as_bool() };
