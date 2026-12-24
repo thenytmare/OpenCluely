@@ -169,20 +169,21 @@ pub async fn transcribe_cloud(
             let region = azure_region
                 .filter(|r| !r.trim().is_empty())
                 .ok_or_else(|| "Azure region is required for Azure Speech REST".to_string())?;
-            let lang = match language.trim().to_ascii_lowercase().as_str() {
-                "" | "auto" | "en" => "en-US",
-                "sw" => "sw-KE",
-                "fr" => "fr-FR",
-                "es" => "es-ES",
-                "de" => "de-DE",
-                "it" => "it-IT",
-                "pt" => "pt-BR",
-                "hi" => "hi-IN",
-                "ar" => "ar-SA",
-                "zh" => "zh-CN",
-                "ja" => "ja-JP",
-                "ko" => "ko-KR",
-                other => other,
+            let normalized_language = language.trim().to_ascii_lowercase();
+            let lang = match normalized_language.as_str() {
+                "" | "auto" | "en" => "en-US".to_string(),
+                "sw" => "sw-KE".to_string(),
+                "fr" => "fr-FR".to_string(),
+                "es" => "es-ES".to_string(),
+                "de" => "de-DE".to_string(),
+                "it" => "it-IT".to_string(),
+                "pt" => "pt-BR".to_string(),
+                "hi" => "hi-IN".to_string(),
+                "ar" => "ar-SA".to_string(),
+                "zh" => "zh-CN".to_string(),
+                "ja" => "ja-JP".to_string(),
+                "ko" => "ko-KR".to_string(),
+                other => other.to_string(),
             };
             let url = format!(
                 "https://{region}.stt.speech.microsoft.com/speech/recognition/conversation/cognitiveservices/v1?language={lang}"

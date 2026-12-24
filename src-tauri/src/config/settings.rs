@@ -67,11 +67,21 @@ fn default_true() -> bool {
     true
 }
 
-fn default_auto_answer_delay_ms() -> u32 { 700 }
-fn default_auto_answer_min_chars() -> u16 { 8 }
-fn default_auto_answer_cooldown_ms() -> u32 { 1500 }
-fn default_context_turns() -> u16 { 12 }
-fn default_answer_style() -> String { "concise".to_string() }
+fn default_auto_answer_delay_ms() -> u32 {
+    700
+}
+fn default_auto_answer_min_chars() -> u16 {
+    8
+}
+fn default_auto_answer_cooldown_ms() -> u32 {
+    1500
+}
+fn default_context_turns() -> u16 {
+    12
+}
+fn default_answer_style() -> String {
+    "concise".to_string()
+}
 
 fn default_gemini_live_model() -> String {
     DEFAULT_GEMINI_LIVE_MODEL.to_string()

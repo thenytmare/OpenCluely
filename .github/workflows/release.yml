@@ -229,7 +229,7 @@ jobs:
               platforms = @{
                 "windows-x86_64" = @{
                   signature = $sig
-                  url       = "https://github.com/TechyCSR/OpenCluely/releases/download/$env:GITHUB_REF_NAME/$env:EXE_NAME"
+                  url       = "https://github.com/thenytmare/OpenCluely/releases/download/$env:GITHUB_REF_NAME/$env:EXE_NAME"
                 }
               }
             } | ConvertTo-Json -Depth 4

@@ -566,7 +566,11 @@ impl PipelineRuntime {
             "conversational" => "Answer naturally and conversationally.",
             _ => "Be concise and direct.",
         };
-        let mode = if settings.interview_mode { " In interview mode, lead with the direct answer, then give a short example." } else { "" };
+        let mode = if settings.interview_mode {
+            " In interview mode, lead with the direct answer, then give a short example."
+        } else {
+            ""
+        };
         let system_prompt = format!("{sys_prompt}\n\nAnswer style: {style}{mode}");
         let req = InferenceRequest {
             system_prompt,
@@ -798,8 +802,11 @@ async fn transcribe_turn(
         SttEngineMode::GeminiLive => "gemini_live",
         SttEngineMode::AzureRest => "azure_rest",
     };
-    let language = settings.language_profiles.get(profile_key)
-        .cloned().unwrap_or_else(|| settings.whisper_language.clone());
+    let language = settings
+        .language_profiles
+        .get(profile_key)
+        .cloned()
+        .unwrap_or_else(|| settings.whisper_language.clone());
     match settings.stt_engine {
         SttEngineMode::LocalWhisper => {
             let engine = Arc::clone(whisper);
