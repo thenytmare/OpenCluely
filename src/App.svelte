@@ -101,6 +101,7 @@
   let autoAnswerTimer: ReturnType<typeof setTimeout> | null = null;
   let lastAutoAnsweredTranscript = '';
   let autoAnswerInFlight = false;
+  let lastAutoAnswerAt = 0;
   let configurationOpen = false;
 
   function cancelPendingAutoAnswer() {
@@ -285,17 +286,20 @@
     if (surface !== 'answer') return;
     cancelPendingAutoAnswer();
     const prompt = line.text.trim();
-    if (!line.isFinal || prompt.length < 8 || !canAutoAnswer()) return;
+    if (!line.isFinal || prompt.length < settings.autoAnswerMinChars || !canAutoAnswer()) return;
+    if (settings.autoAnswerSpeaker !== 'any' && line.speaker !== settings.autoAnswerSpeaker) return;
+    if (Date.now() - lastAutoAnswerAt < settings.autoAnswerCooldownMs) return;
     if (prompt === lastAutoAnsweredTranscript) return;
     autoAnswerTimer = setTimeout(() => {
       autoAnswerTimer = null;
       if (!canAutoAnswer() || prompt === lastAutoAnsweredTranscript) return;
       lastAutoAnsweredTranscript = prompt;
+      lastAutoAnswerAt = Date.now();
       autoAnswerInFlight = true;
       void handleAskAiPrompt(prompt, 'voice').finally(() => {
         autoAnswerInFlight = false;
       });
-    }, 700);
+    }, settings.autoAnswerDelayMs);
   }
 
   function canAutoAnswer() {

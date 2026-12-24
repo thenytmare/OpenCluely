@@ -553,11 +553,23 @@ impl PipelineRuntime {
             Some(&profile.to_prompt_context()),
         );
         let using_override = input.history_override.is_some();
-        let history = input
+        let mut history = input
             .history_override
             .unwrap_or_else(|| self.snapshot_history());
+        let max_messages = usize::from(settings.context_turns.max(1)) * 2;
+        if history.len() > max_messages {
+            history = history.split_off(history.len() - max_messages);
+        }
+        let style = match settings.answer_style.as_str() {
+            "detailed" => "Give a detailed, well-explained answer.",
+            "technical" => "Use precise technical language and include implementation details.",
+            "conversational" => "Answer naturally and conversationally.",
+            _ => "Be concise and direct.",
+        };
+        let mode = if settings.interview_mode { " In interview mode, lead with the direct answer, then give a short example." } else { "" };
+        let system_prompt = format!("{sys_prompt}\n\nAnswer style: {style}{mode}");
         let req = InferenceRequest {
-            system_prompt: sys_prompt,
+            system_prompt,
             history,
             user_prompt: input.prompt.clone(),
             image_jpeg: input.image_jpeg,
@@ -778,11 +790,21 @@ async fn transcribe_turn(
     settings: &AppSettings,
     samples: Vec<f32>,
 ) -> Result<String, String> {
+    let profile_key = match settings.stt_engine {
+        SttEngineMode::LocalWhisper => "local_whisper",
+        SttEngineMode::GroqWhisper => "groq_whisper",
+        SttEngineMode::OpenaiTranscribe => "openai_transcribe",
+        SttEngineMode::Deepgram => "deepgram",
+        SttEngineMode::GeminiLive => "gemini_live",
+        SttEngineMode::AzureRest => "azure_rest",
+    };
+    let language = settings.language_profiles.get(profile_key)
+        .cloned().unwrap_or_else(|| settings.whisper_language.clone());
     match settings.stt_engine {
         SttEngineMode::LocalWhisper => {
             let engine = Arc::clone(whisper);
             let model_id = settings.whisper_model;
-            let lang = settings.whisper_language.clone();
+            let lang = language.clone();
             tokio::task::spawn_blocking(move || engine.transcribe_pcm(model_id, &lang, &samples))
                 .await
                 .map_err(|e| format!("whisper task join error: {e}"))?
@@ -796,7 +818,7 @@ async fn transcribe_turn(
                 &settings.stt_model,
                 &key,
                 None,
-                &settings.whisper_language,
+                &language,
                 &samples,
             )
             .await
@@ -810,7 +832,7 @@ async fn transcribe_turn(
                 &settings.stt_model,
                 &key,
                 None,
-                &settings.whisper_language,
+                &language,
                 &samples,
             )
             .await
@@ -824,7 +846,7 @@ async fn transcribe_turn(
                 &settings.stt_model,
                 &key,
                 None,
-                &settings.whisper_language,
+                &language,
                 &samples,
             )
             .await

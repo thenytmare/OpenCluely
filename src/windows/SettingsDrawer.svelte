@@ -717,6 +717,39 @@
             </div>
           {/if}
 
+          <div class="grid grid-cols-2 gap-2 border-t border-white/10 pt-2">
+            <label class="text-[11px] text-slate-300">Answer delay (ms)
+              <input class="mt-1 w-full rounded bg-white/10 px-2 py-1" type="number" min="0" max="5000" step="100" value={draft.autoAnswerDelayMs} onchange={(e) => { const n = clonePlain(draft); n.autoAnswerDelayMs = Number(e.currentTarget.value); commit(n); }} />
+            </label>
+            <label class="text-[11px] text-slate-300">Minimum characters
+              <input class="mt-1 w-full rounded bg-white/10 px-2 py-1" type="number" min="1" max="200" value={draft.autoAnswerMinChars} onchange={(e) => { const n = clonePlain(draft); n.autoAnswerMinChars = Number(e.currentTarget.value); commit(n); }} />
+            </label>
+            <label class="text-[11px] text-slate-300">Cooldown (ms)
+              <input class="mt-1 w-full rounded bg-white/10 px-2 py-1" type="number" min="0" max="30000" step="500" value={draft.autoAnswerCooldownMs} onchange={(e) => { const n = clonePlain(draft); n.autoAnswerCooldownMs = Number(e.currentTarget.value); commit(n); }} />
+            </label>
+            <label class="text-[11px] text-slate-300">Answer speaker
+              <select class="mt-1 w-full rounded bg-white/10 px-2 py-1" value={draft.autoAnswerSpeaker} onchange={(e) => { const n = clonePlain(draft); n.autoAnswerSpeaker = e.currentTarget.value; commit(n); }}>
+                <option value="any">Any speaker</option><option value="microphone">Microphone</option><option value="loopback">Interviewer / loopback</option>
+              </select>
+            </label>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-slate-300">
+            <input type="checkbox" checked={draft.autoAnswerCancelOnSpeech} onchange={(e) => { const n = clonePlain(draft); n.autoAnswerCancelOnSpeech = e.currentTarget.checked; commit(n); }} class="accent-emerald-400" /> Cancel an answer when new speech begins
+          </label>
+          <div class="grid grid-cols-2 gap-2 border-t border-white/10 pt-2">
+            <label class="text-[11px] text-slate-300">Answer style
+              <select class="mt-1 w-full rounded bg-white/10 px-2 py-1" value={draft.answerStyle} onchange={(e) => { const n = clonePlain(draft); n.answerStyle = e.currentTarget.value; commit(n); }}>
+                <option value="concise">Concise</option><option value="detailed">Detailed</option><option value="technical">Technical</option><option value="conversational">Conversational</option>
+              </select>
+            </label>
+            <label class="text-[11px] text-slate-300">Context turns
+              <input class="mt-1 w-full rounded bg-white/10 px-2 py-1" type="number" min="1" max="50" value={draft.contextTurns} onchange={(e) => { const n = clonePlain(draft); n.contextTurns = Number(e.currentTarget.value); commit(n); }} />
+            </label>
+          </div>
+          <label class="flex items-center gap-2 text-[11px] text-slate-300">
+            <input type="checkbox" checked={draft.interviewMode} onchange={(e) => { const n = clonePlain(draft); n.interviewMode = e.currentTarget.checked; commit(n); }} class="accent-emerald-400" /> Interview mode: direct answer first, then an example
+          </label>
+
           <div class="space-y-1.5">
             <div class="flex items-center justify-between gap-4">
               <div>
@@ -745,6 +778,23 @@
                 The selected language is sent to the active transcription provider. Choose Auto-detect only when the recording may contain different languages.
               </p>
             {/if}
+          </div>
+
+          <div class="space-y-1.5 border-t border-white/10 pt-2">
+            <div class="text-[11px] font-medium">Language profile for this provider</div>
+            <div class="text-[10px] text-slate-400">Each transcription vendor remembers its own language. Use Auto-detect for bilingual conversations.</div>
+            <DropdownMenu
+              compact={false}
+              align="right"
+              value={draft.languageProfiles?.[draft.sttEngine] ?? draft.whisperLanguage}
+              options={TRANSCRIPTION_LANGUAGES}
+              onSelect={(id) => {
+                const next = clonePlain(draft);
+                next.languageProfiles = { ...(next.languageProfiles ?? {}), [draft.sttEngine]: id };
+                next.whisperLanguage = id;
+                commit(next);
+              }}
+            />
           </div>
 
           <div class="space-y-1.5">

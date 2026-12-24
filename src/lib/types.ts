@@ -223,6 +223,15 @@ export interface AppSettings {
   vadSilenceMs: number;
   liveCaptions: boolean;
   autoAnswer: boolean;
+  autoAnswerDelayMs: number;
+  autoAnswerMinChars: number;
+  autoAnswerCooldownMs: number;
+  autoAnswerCancelOnSpeech: boolean;
+  contextTurns: number;
+  answerStyle: string;
+  interviewMode: boolean;
+  autoAnswerSpeaker: string;
+  languageProfiles: Record<string, string>;
   ocrPreferTextFastPath: boolean;
   liveWatchEnabled: boolean;
   liveWatchIntervalMs: number;

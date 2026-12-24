@@ -67,6 +67,12 @@ fn default_true() -> bool {
     true
 }
 
+fn default_auto_answer_delay_ms() -> u32 { 700 }
+fn default_auto_answer_min_chars() -> u16 { 8 }
+fn default_auto_answer_cooldown_ms() -> u32 { 1500 }
+fn default_context_turns() -> u16 { 12 }
+fn default_answer_style() -> String { "concise".to_string() }
+
 fn default_gemini_live_model() -> String {
     DEFAULT_GEMINI_LIVE_MODEL.to_string()
 }
@@ -93,6 +99,24 @@ pub struct AppSettings {
     /// Automatically submit completed voice transcripts to the active AI route.
     #[serde(default)]
     pub auto_answer: bool,
+    #[serde(default = "default_auto_answer_delay_ms")]
+    pub auto_answer_delay_ms: u32,
+    #[serde(default = "default_auto_answer_min_chars")]
+    pub auto_answer_min_chars: u16,
+    #[serde(default = "default_auto_answer_cooldown_ms")]
+    pub auto_answer_cooldown_ms: u32,
+    #[serde(default)]
+    pub auto_answer_cancel_on_speech: bool,
+    #[serde(default = "default_context_turns")]
+    pub context_turns: u16,
+    #[serde(default = "default_answer_style")]
+    pub answer_style: String,
+    #[serde(default)]
+    pub interview_mode: bool,
+    #[serde(default)]
+    pub auto_answer_speaker: String,
+    #[serde(default)]
+    pub language_profiles: std::collections::HashMap<String, String>,
     pub ocr_prefer_text_fast_path: bool,
     pub live_watch_enabled: bool,
     pub live_watch_interval_ms: u32,
@@ -116,6 +140,7 @@ impl AppSettings {
             || self.whisper_model != other.whisper_model
             || self.gemini_live_model != other.gemini_live_model
             || self.whisper_language != other.whisper_language
+            || self.language_profiles != other.language_profiles
             || self.audio_source_mode != other.audio_source_mode
             || self.vad_silence_ms != other.vad_silence_ms
             || self.live_captions != other.live_captions
@@ -136,6 +161,21 @@ impl Default for AppSettings {
             vad_silence_ms: 1800,
             live_captions: true,
             auto_answer: false,
+            auto_answer_delay_ms: default_auto_answer_delay_ms(),
+            auto_answer_min_chars: default_auto_answer_min_chars(),
+            auto_answer_cooldown_ms: default_auto_answer_cooldown_ms(),
+            auto_answer_cancel_on_speech: true,
+            context_turns: default_context_turns(),
+            answer_style: default_answer_style(),
+            interview_mode: false,
+            auto_answer_speaker: "any".to_string(),
+            language_profiles: std::collections::HashMap::from([
+                ("local_whisper".to_string(), "en".to_string()),
+                ("groq_whisper".to_string(), "en".to_string()),
+                ("openai_transcribe".to_string(), "en".to_string()),
+                ("deepgram".to_string(), "en".to_string()),
+                ("gemini_live".to_string(), "en".to_string()),
+            ]),
             ocr_prefer_text_fast_path: true,
             live_watch_enabled: false,
             live_watch_interval_ms: 2500,
